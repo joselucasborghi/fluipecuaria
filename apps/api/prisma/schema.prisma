@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  properties Property[]
+}
+
+model Property {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  city      String?
+  state     String?
+  areaHa    Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lots      Lot[]
+  finances  FinanceEntry[]
+  movements Movement[]
+
+  @@index([userId])
+}
+
+enum LotCategory {
+  BEZERRO
+  RECRIA
+  ENGORDA
+  MATRIZ
+}
+
+enum LotStatus {
+  ATIVO
+  ENCERRADO
+}
+
+model Lot {
+  id          String      @id @default(uuid())
+  propertyId  String
+  name        String
+  category    LotCategory
+  headcount   Int
+  avgWeightKg Float
+  startDate   DateTime
+  status      LotStatus   @default(ATIVO)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  property     Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  weighings    WeighingEvent[]
+  healthEvents HealthEvent[]
+  feedEvents   FeedEvent[]
+  movementsOut Movement[]      @relation("LotMovementsOut")
+  movementsIn  Movement[]      @relation("LotMovementsIn")
+  finances     FinanceEntry[]
+
+  @@index([propertyId])
+}
+
+enum MovementType {
+  COMPRA
+  VENDA
+  TRANSFERENCIA
+  MORTE
+  AJUSTE
+}
+
+model Movement {
+  id           String       @id @default(uuid())
+  propertyId   String?
+  type         MovementType
+  date         DateTime
+  headcount    Int
+  avgWeightKg  Float
+  fromLotId    String?
+  toLotId      String?
+  totalPrice   Float?
+  counterparty String?
+  notes        String?
+
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  fromLot  Lot?      @relation("LotMovementsOut", fields: [fromLotId], references: [id])
+  toLot    Lot?      @relation("LotMovementsIn", fields: [toLotId], references: [id])
+
+  @@index([date])
+  @@index([propertyId])
+}
+
+model WeighingEvent {
+  id          String   @id @default(uuid())
+  lotId       String
+  date        DateTime
+  headcount   Int
+  avgWeightKg Float
+  notes       String?
+
+  lot Lot @relation(fields: [lotId], references: [id], onDelete: Cascade)
+
+  @@index([lotId, date])
+}
+
+enum HealthType {
+  VACINA
+  VERMIFUGO
+  TRATAMENTO
+}
+
+model HealthEvent {
+  id        String     @id @default(uuid())
+  lotId     String
+  date      DateTime
+  type      HealthType
+  product   String
+  dose      String?
+  costTotal Float?
+  notes     String?
+
+  lot Lot @relation(fields: [lotId], references: [id], onDelete: Cascade)
+
+  @@index([lotId, date])
+}
+
+model FeedEvent {
+  id           String   @id @default(uuid())
+  lotId        String
+  date         DateTime
+  description  String
+  qtyPerHeadKg Float?
+  costTotal    Float?
+  notes        String?
+
+  lot Lot @relation(fields: [lotId], references: [id], onDelete: Cascade)
+
+  @@index([lotId, date])
+}
+
+enum FinanceType {
+  DESPESA
+  RECEITA
+}
+
+model FinanceEntry {
+  id          String      @id @default(uuid())
+  propertyId  String
+  lotId       String?
+  date        DateTime
+  type        FinanceType
+  category    String
+  description String?
+  amount      Float
+  notes       String?
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  lot      Lot?     @relation(fields: [lotId], references: [id])
+
+  @@index([propertyId, date])
+  @@index([lotId, date])
+}

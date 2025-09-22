@@ -1,0 +1,11 @@
+{
+  "name": "fluipecuaria",
+  "private": true,
+  "packageManager": "pnpm@8.15.4",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @flui/api --filter @flui/web dev",
+    "build": "pnpm -r --filter @flui/api --filter @flui/web build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r --filter @flui/api --filter @flui/web test"
+  }
+}
